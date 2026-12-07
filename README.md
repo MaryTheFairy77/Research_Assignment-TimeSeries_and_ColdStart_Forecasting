@@ -8,11 +8,16 @@ Recent developments have introduced alternative ways of approaching these proble
 
 This research will examine:
 
-• The key challenges that arise when applying time series forecasting in real-world settings, particularly limited historical data and cold-start forecasting, sparse or intermittent observations, large collections of related series, differing forecast horizons and .
-• How these challenges affect the suitability and reliability of different forecasting approaches, including situations where a model that performs well for one type of series may perform poorly when the characteristics of the forecasting problem change.
-• Modern approaches to addressing these challenges and, at a high level, how they work. This should consider developments such as Prophet, global forecasting models that learn across multiple related series, and emerging pretrained or foundation models, alongside appropriate established approaches for comparison.
-• How different approaches make use of the information available to them, including the history of an individual series, patterns learned across related series, external explanatory information, or knowledge transferred from large collections of other time series.
-• The relative strengths, weaknesses and failure modes of different approaches, considering factors such as data requirements, cold-start performance, scalability across many series, adaptability to changing behaviour, forecast horizon, uncertainty estimation, explainability, computational requirements, and ease of implementation and maintenance.
-• How forecasting approaches should be evaluated in realistic settings, including appropriate baselines, time-based validation, performance across different types of series and forecasting conditions, and the trade-off between incremental forecast accuracy and additional model complexity.
+    • The key challenges that arise when applying time series forecasting in real-world settings, particularly limited historical data and cold-start forecasting, sparse or intermittent observations, large collections of related series, differing forecast horizons and .
+
+    • How these challenges affect the suitability and reliability of different forecasting approaches, including situations where a model that performs well for one type of series may perform poorly when the characteristics of the forecasting problem change.
+
+    • Modern approaches to addressing these challenges and, at a high level, how they work. This should consider developments such as Prophet, global forecasting models that learn across multiple related series, and emerging pretrained or foundation models, alongside appropriate established approaches for comparison.
+
+    • How different approaches make use of the information available to them, including the history of an individual series, patterns learned across related series, external explanatory information, or knowledge transferred from large collections of other time series.
+
+    • The relative strengths, weaknesses and failure modes of different approaches, considering factors such as data requirements, cold-start performance, scalability across many series, adaptability to changing behaviour, forecast horizon, uncertainty estimation, explainability, computational requirements, and ease of implementation and maintenance.
+
+    • How forecasting approaches should be evaluated in realistic settings, including appropriate baselines, time-based validation, performance across different types of series and forecasting conditions, and the trade-off between incremental forecast accuracy and additional model complexity.
 
 The research should ultimately develop a practical framework for determining which characteristics of a forecasting problem favour different modelling approaches. Rather than seeking a universally superior forecasting technique, the objective is to understand how the nature of the data, the forecasting requirement, and the operational environment should inform the choice of approach.
