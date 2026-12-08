@@ -76,7 +76,7 @@ def _bar(ax, x, h, a, width, label=True, fmt="{:.0%}", hatch_mask=None):
     if label:
         for b, v in zip(bars, h):
             ax.text(b.get_x() + b.get_width() / 2, b.get_height(), fmt.format(v), ha="center", va="bottom",
-                    fontsize=15 if width < 0.3 else 20, color=TEXT, fontweight="bold")
+                    fontsize=12.5 if width < 0.18 else 15 if width < 0.3 else 20, color=TEXT, fontweight="bold")
     return bars
 
 
@@ -110,7 +110,7 @@ def chart_by_k(s, approaches):
     d = s[s.view == "by_k"].pivot(index="level", columns="approach", values="wape")[approaches]
     fb = s[s.view == "by_k"].pivot(index="level", columns="approach", values="fallback_share")[approaches]
     ks = list(d.index)
-    w = 0.8 / len(approaches)
+    w = 0.88 / len(approaches)
     fig, ax = plt.subplots(figsize=(16, 9))
     for j, a in enumerate(approaches):
         x = np.arange(len(ks)) + (j - (len(approaches) - 1) / 2) * w
@@ -145,7 +145,7 @@ def chart_by_k(s, approaches):
 def chart_by_h(s, approaches):
     d = s[s.view == "by_h"].pivot(index="level", columns="approach", values="wape")[approaches]
     hs = list(d.index)
-    w = 0.8 / len(approaches)
+    w = 0.88 / len(approaches)
     fig, ax = plt.subplots(figsize=(16, 9))
     for j, a in enumerate(approaches):
         x = np.arange(len(hs)) + (j - (len(approaches) - 1) / 2) * w

@@ -2,6 +2,7 @@
 
 Setting: 1,556 real product launches in one Walmart store (CA_1, California), 2011–2014.
 Each product was hidden from training and treated as brand new.
+Grey = Chronos-Bolt-Small, a model pretrained by Amazon on a large collection of other time series and used as-is (zero-shot).
 **Error = WAPE: of all the units actually sold, what percentage did the forecast get wrong.** Lower is better.
 
 ---
@@ -19,8 +20,11 @@ Each product was hidden from training and treated as brand new.
 - 🟠 **Prophet (99%)**
   - Strength: it is easy to set up, and on long, regular histories it is a popular, readable tool.
   - Weakness: on short histories it is the worst approach, worse even than the simple baseline.
+- ⚪ **Chronos, pretrained (59%)**
+  - Strength: it comes second without any training on our data. It learned general patterns from millions of other time series.
+  - Weakness: it only sees each product's own sales, not its department or price, so it cannot help on launch day.
 
-**Comparison:** pooling information across products (green) beats fitting each product on its own (blue and orange).
+**Comparison:** borrowing information beats fitting each product on its own. Borrowing from similar products in the same shop (green) beats borrowing from the world's time series in general (grey).
 
 ---
 
@@ -37,8 +41,11 @@ Each product was hidden from training and treated as brand new.
 - 🟠 **Prophet**
   - Strength: its error falls steadily as history grows (138% → 101% → 77%).
   - Weakness: with only 3 months it draws a straight trend line far into the future and overshoots badly (138%).
+- ⚪ **Chronos (pretrained)**
+  - Strength: from 3 months onward it is consistently second-best, and after a year it nearly ties the global model (44% vs 42%).
+  - Weakness: with no sales it has nothing to read (faded bar). With 1 month it can only repeat that month, the same as the simple baseline (73%).
 
-**Comparison:** the less history a product has, the more it pays to borrow from similar products. With a year of history, the gap almost closes.
+**Comparison:** the less history a product has, the more it pays to borrow from similar products. With a year of history, the gap almost closes, and the pretrained model catches up without any training.
 
 Extra point if asked: the simple baseline at 1 month (73%) is poor because the launch month is usually a partial month, so "repeat last month" under-forecasts.
 
@@ -57,8 +64,11 @@ Extra point if asked: the simple baseline at 1 month (73%) is poor because the l
 - 🟠 **Prophet**
   - Strength: 1 month ahead it is within reach of the others (68%).
   - Weakness: its trend line keeps going, so the error nearly doubles by 6 months (131%).
+- ⚪ **Chronos (pretrained)**
+  - Strength: 1 month ahead it is close to the global model (47% vs 44%).
+  - Weakness: further ahead it slips back to roughly the local models' level (63–65%).
 
-**Comparison:** every method gets worse further ahead, but trend-following Prophet degrades fastest and the global model stays best throughout.
+**Comparison:** every method gets worse further ahead. Trend-following Prophet degrades fastest, and the global model stays best throughout.
 
 ---
 
@@ -66,14 +76,17 @@ Extra point if asked: the simple baseline at 1 month (73%) is poor because the l
 
 **What it shows:** total computing time to produce all forecasts for 1,556 products, 5 history levels and 5 folds, on a 2-core laptop.
 
-- 🔵 **Local classical (3 s)**
+- 🔵 **Local classical (4 s)**
   - Strength: it is extremely fast and cheap to run every night.
   - Weakness: speed does not help when there is no history to fit.
-- 🟢 **Global LightGBM (72 s)**
+- 🟢 **Global LightGBM (65 s)**
   - Strength: one model covers every product, so it scales well to thousands of items.
   - Weakness: it needs training, feature building and retraining, so it is more engineering work.
-- 🟠 **Prophet (180 s)**
+- 🟠 **Prophet (165 s)**
   - Strength: it is simple code per product.
   - Weakness: it is the slowest (one optimisation per product), and some fits even hung and needed a time limit.
+- ⚪ **Chronos (pretrained) (9 s)**
+  - Strength: there is no training, so it just reads the history and answers. It is fast even on a laptop CPU.
+  - Weakness: a 190 MB model has to be downloaded and stored, and you cannot easily see why it made a forecast.
 
-**Comparison:** the most accurate approach (green) is not the most expensive. Prophet costs the most and delivers the least here.
+**Comparison:** the most accurate approach (green) is not the most expensive. Prophet costs the most and delivers the least here, while the pretrained model gives good accuracy for very little compute.

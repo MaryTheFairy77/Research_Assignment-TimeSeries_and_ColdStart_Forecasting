@@ -192,12 +192,19 @@ def run_global(wide, attrs, curve, test_ids, train_ids):
     return {(it, k): g.sort_values("h").yhat.values for (it, k), g in test.groupby(["item_id", "k"])}
 
 
+_CHRONOS = {}
+
+
 def run_chronos(wide, attrs, curve, test_ids):
     import torch
     from chronos import BaseChronosPipeline
 
-    pipe = BaseChronosPipeline.from_pretrained("amazon/chronos-bolt-small", device_map="cpu",
-                                               torch_dtype=torch.float32)
+    from pathlib import Path
+    local = Path(__file__).resolve().parent / "data" / "chronos-bolt-small"  # config.json + model.safetensors
+    source = str(local) if (local / "model.safetensors").exists() else "amazon/chronos-bolt-small"
+    if source not in _CHRONOS:  # load once, reuse across folds (load time counted in the first fold)
+        _CHRONOS[source] = BaseChronosPipeline.from_pretrained(source, device_map="cpu", torch_dtype=torch.float32)
+    pipe = _CHRONOS[source]
     out = {}
     for k in K_VALUES:
         if k == 0:

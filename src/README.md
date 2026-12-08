@@ -8,7 +8,7 @@ when it has 0, 1, 3, 6 or 12 months of history, by borrowing from the many simil
 
 ```bash
 pip install -r src/requirements.txt
-python src/run_all.py
+python src/run_all.py --bonus      # all five approaches (drop --bonus to skip Chronos)
 ```
 
 This takes about 6-8 minutes on a laptop. Add `--max-items 100` for a 1-minute test run, or `--charts-only` to redraw the charts from saved results.
@@ -35,7 +35,7 @@ Approaches (same colour in every chart):
 - 🔵 **Local classical**: per-item exponential smoothing + Croston-SBA + historical mean, averaged
 - 🟢 **Global LightGBM**: one model trained on all products together
 - 🟠 **Prophet**: fitted per item
-- ⚪ **Chronos-Bolt** (bonus, `--bonus`, needs `pip install chronos-forecasting` and internet access to Hugging Face). **Untested**: it could not run in the build environment.
+- ⚪ **Chronos-Bolt-Small** (bonus, pretrained, zero-shot). Install with `pip install chronos-forecasting`. Put `config.json` and `model.safetensors` from https://huggingface.co/amazon/chronos-bolt-small in `src/data/chronos-bolt-small/` (otherwise it downloads them from Hugging Face).
 
 Blue and Orange cannot be fitted with fewer than 3 months of history, so there they use the category average.
 This fallback is part of the finding.

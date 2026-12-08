@@ -36,7 +36,11 @@ One line each, with the reason. Grouped by data, experiment, models and evaluati
 - **Green is one direct multi-horizon model (horizon is a feature), trained with absolute-error loss.** It is simpler than six separate models, and absolute error matches the WAPE metric.
 - **Green uses fixed hyperparameters (400 trees, learning rate 0.05, 31 leaves), not tuned.** There was no time to tune; tuning would only help Green, so the result is if anything conservative.
 - **All forecasts are clipped at zero.** Negative sales are impossible.
-- **Bonus Chronos-Bolt (grey) is optional (`--bonus`) and was NOT run for the results shown.** Model weights are downloaded from Hugging Face, which was not reachable from the build environment.
+- **Bonus (grey): Chronos-Bolt-Small (Amazon, 48M parameters), zero-shot, loaded from a local copy of its weights (`src/data/chronos-bolt-small/`).** It is a pretrained model that needs no training on our data; Hugging Face was blocked in the build environment, so the weights were downloaded by hand. It is the "foundation model" comparison point.
+- **Chronos gets only each product's own sales history (no department, price or calendar), and uses its median forecast.** That is how zero-shot foundation models are normally used; the median fits the absolute-error metric.
+- **Chronos with k = 0 uses the category average; with k = 1 it effectively repeats the single month.** It cannot forecast from an empty history, so the fallback is reported in chart 2 like Blue and Orange.
+- **Caveat: pretrained models may have seen public benchmark datasets such as M5 during pretraining.** We cannot rule this out, so Chronos's numbers could be slightly flattering.
+- **TimesFM and TimeGPT not used.** TimesFM's 925 MB weights were too large to transfer into the build environment, and TimeGPT needs an API key and sends data to Nixtla's servers (the brief said no API keys).
 
 ## Evaluation
 - **Headline metric: WAPE = sum of |actual − forecast| / sum of actual sales.** It reads as "% of sales we got wrong", it never divides by zero for an individual item (unlike MAPE), and it weights big sellers more, as a business would.
