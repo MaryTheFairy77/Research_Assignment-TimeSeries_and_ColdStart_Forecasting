@@ -9,6 +9,7 @@ Approaches (colour used in every chart):
   local     (blue)   per-item simple exp. smoothing (ETS A,N,N) + Croston-SBA + historic average, averaged; category average if k<3
   global    (green)  one LightGBM trained on all training items, pooled after scaling
   prophet   (orange) Prophet per item; category average if k<3
+  zig       (magenta) ZIG MC from Sendhil Nathan B. et al. (2026): P(sale) x Gamma(size), Monte Carlo
   chronos   (grey)   optional bonus: pretrained Chronos-Bolt, zero-shot; category average if k=0
 """
 import logging
@@ -23,7 +24,7 @@ warnings.filterwarnings("ignore")
 logging.getLogger("cmdstanpy").setLevel(logging.ERROR)
 logging.getLogger("prophet").setLevel(logging.ERROR)
 
-K_VALUES = [0, 1, 3, 6, 12]
+K_VALUES = list(range(13))  # 0 (launch day) to 12 months of revealed history
 H_MAX = 6
 MIN_FIT = 3          # fewer than 3 months -> local models fall back to the category average
 N_FOLDS = 5
@@ -195,6 +196,49 @@ def run_global(wide, attrs, curve, test_ids, train_ids):
 _CHRONOS = {}
 
 
+ZIG_DRAWS = 500
+
+
+def _zig_matrix(df, depts):
+    """Numeric design matrix for the ZIG model: missing history is filled with the category curve
+    (the prior) and flagged, so the same model works from k = 0 to k = 12."""
+    X = pd.DataFrame({"k": df.k, "h": df.h, "age": df.age, "price_rel_dept": df.price_rel_dept,
+                      "log_price": np.log(df.launch_price), "cat_curve": df.cat_curve,
+                      "moy_sin": np.sin(2 * np.pi * df.target_moy / 12), "moy_cos": np.cos(2 * np.pi * df.target_moy / 12),
+                      "obs_zero_frac": df.obs_zero_frac.fillna(0)})
+    for c in ["lag1", "lag2", "lag3", "obs_mean"]:
+        X[c] = df[c].fillna(df.cat_curve)
+        X[c + "_missing"] = df[c].isna().astype(float)
+    for d in depts:
+        X["dept_" + d] = (df.dept_id == d).astype(float)
+    return X
+
+
+def run_zig(wide, attrs, curve, test_ids, train_ids):
+    """Two-stage zero-inflated Gamma model with Monte Carlo (ZIG MC), after Sendhil Nathan B. et al. (2026).
+    Stage 1: logistic regression for P(any sales). Stage 2: Gamma GLM (log link) for how much, given a sale.
+    Monte Carlo: draw sale/no-sale x Gamma size 500 times; the point forecast is the median draw."""
+    from sklearn.linear_model import GammaRegressor, LogisticRegression
+    from sklearn.preprocessing import StandardScaler
+
+    depts = sorted(attrs.dept_id.unique())
+    train = _global_rows(wide, attrs, curve, train_ids, range(0, 13), with_target=True)
+    test = _global_rows(wide, attrs, curve, test_ids, K_VALUES, with_target=False)
+    scaler = StandardScaler().fit(_zig_matrix(train, depts))  # statistics from training items only
+    Xtr, Xte = scaler.transform(_zig_matrix(train, depts)), scaler.transform(_zig_matrix(test, depts))
+    pos = train.y.values > 0
+    occ = LogisticRegression(max_iter=2000).fit(Xtr, pos)
+    size = GammaRegressor(alpha=1e-3, max_iter=2000).fit(Xtr[pos], train.y.values[pos])
+    mu_tr = size.predict(Xtr[pos])
+    phi = np.mean(((train.y.values[pos] - mu_tr) / mu_tr) ** 2)  # Pearson dispersion -> Gamma shape = 1/phi
+    shape = 1 / phi
+    p, mu = occ.predict_proba(Xte)[:, 1], size.predict(Xte)
+    rng = np.random.default_rng(SEED)
+    draws = (rng.random((len(p), ZIG_DRAWS)) < p[:, None]) * rng.gamma(shape, (mu / shape)[:, None], (len(p), ZIG_DRAWS))
+    test["yhat"] = np.median(draws, axis=1) * test.scale
+    return {(it, k): g.sort_values("h").yhat.values for (it, k), g in test.groupby(["item_id", "k"])}
+
+
 def run_chronos(wide, attrs, curve, test_ids):
     import torch
     from chronos import BaseChronosPipeline
@@ -220,7 +264,9 @@ def run_chronos(wide, attrs, curve, test_ids):
 
 
 # ----------------------------------------------------------------------------- driver
-APPROACHES = {"baseline": run_baseline, "local": run_local, "global": run_global, "prophet": run_prophet}
+APPROACHES = {"baseline": run_baseline, "local": run_local, "global": run_global, "zig": run_zig,
+              "prophet": run_prophet}
+NEEDS_TRAIN = {"global", "zig"}
 
 
 def run(monthly, approaches=None, max_items=None, log=print):
@@ -239,7 +285,7 @@ def run(monthly, approaches=None, max_items=None, log=print):
         for a in approaches:
             t0 = time.perf_counter()
             fn = run_chronos if a == "chronos" else APPROACHES[a]
-            preds = fn(wide, attrs, curve, test_ids, train_ids) if a == "global" else fn(wide, attrs, curve, test_ids)
+            preds = fn(wide, attrs, curve, test_ids, train_ids) if a in NEEDS_TRAIN else fn(wide, attrs, curve, test_ids)
             runtime[a] += time.perf_counter() - t0
             t = truth.copy()
             t["approach"], t["fold"] = a, f

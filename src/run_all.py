@@ -37,7 +37,7 @@ def main():
     monthly = data_prep.build()
     print(f"     {monthly.item_id.nunique()} items, {monthly.month.min():%b %Y} - {monthly.month.max():%b %Y}")
 
-    approaches = ["baseline", "local", "global", "prophet"] + (["chronos"] if args.bonus else [])
+    approaches = ["baseline", "local", "global", "zig", "prophet"] + (["chronos"] if args.bonus else [])
     print(f"2/3  Running cold-start experiment ({', '.join(approaches)}) ...")
     res, runtime, n_items = experiment.run(monthly, approaches, max_items=args.max_items)
     (HERE / "results").mkdir(exist_ok=True)
@@ -46,7 +46,7 @@ def main():
     print("3/3  Summarising and drawing charts ...")
     s, out = charts.make_all(res, runtime)
     print(f"\nNew items tested: {n_items}")
-    print("Overall error (WAPE):", {k: f"{v:.0%}" for k, v in out["overall"].items()})
+    print("Overall accuracy (1 - WAPE):", {k: f"{v:.0%}" for k, v in out["overall"].items()})
     print(f"Done in {time.time() - t0:.0f}s. Charts in src/figures/, numbers in src/results/summary.csv")
 
 
