@@ -28,6 +28,7 @@ H_MAX = 6
 MIN_FIT = 3          # fewer than 3 months -> local models fall back to the category average
 N_FOLDS = 5
 SEED = 42
+PROPHET_FAILED = set()  # (item, k) pairs where the Prophet fit crashed -> category average
 FIRST_LAUNCH = pd.Timestamp("2011-03-01")  # earlier "launches" are items already on the shelf when data starts
 
 
@@ -114,18 +115,27 @@ def run_prophet(wide, attrs, curve, test_ids):
     from prophet import Prophet
 
     logging.getLogger("cmdstanpy").disabled = True
+    logging.getLogger("prophet").setLevel(logging.ERROR)
     out = {}
     for it in test_ids:
         for k in K_VALUES:
             if k < MIN_FIT:
                 out[(it, k)] = fallback(curve, attrs, it, k)
                 continue
-            df = pd.DataFrame({"ds": month_dates(attrs, it, k), "y": wide.loc[it, 1:k].values})
-            m = Prophet(yearly_seasonality=False, weekly_seasonality=False, daily_seasonality=False,
-                        uncertainty_samples=0)
-            m.fit(df, algorithm="LBFGS")
-            fut = m.make_future_dataframe(periods=H_MAX, freq="MS").tail(H_MAX)
-            out[(it, k)] = np.clip(m.predict(fut).yhat.values, 0, None)
+            y = wide.loc[it, 1:k].values
+            if np.all(y == y[0]):  # flat history: Prophet's answer is the same flat line, and Stan can hang
+                out[(it, k)] = np.repeat(y[0], H_MAX)
+                continue
+            df = pd.DataFrame({"ds": month_dates(attrs, it, k), "y": y})
+            try:
+                m = Prophet(yearly_seasonality=False, weekly_seasonality=False, daily_seasonality=False,
+                            uncertainty_samples=0)
+                m.fit(df, algorithm="LBFGS", iter=2000, timeout=10)  # hard 10 s limit per fit
+                fut = m.make_future_dataframe(periods=H_MAX, freq="MS").tail(H_MAX)
+                out[(it, k)] = np.clip(m.predict(fut).yhat.values, 0, None)
+            except Exception:
+                PROPHET_FAILED.add((it, k))
+                out[(it, k)] = fallback(curve, attrs, it, k)
     return out
 
 
@@ -233,4 +243,7 @@ def run(monthly, approaches=None, max_items=None, log=print):
     res = pd.concat(results, ignore_index=True)
     res["fallback"] = np.where(res.approach.isin(["local", "prophet"]), res.k < MIN_FIT,
                                np.where(res.approach == "chronos", res.k == 0, False))
+    failed = res.approach.eq("prophet") & pd.Series(list(zip(res.item_id, res.k))).isin(PROPHET_FAILED).values
+    res.loc[failed, "fallback"] = True
+    log(f"Prophet fits that failed and used the category average: {len(PROPHET_FAILED)}")
     return res, runtime, len(eligible)

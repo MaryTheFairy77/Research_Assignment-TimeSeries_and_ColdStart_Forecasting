@@ -121,11 +121,16 @@ def chart_by_k(s, approaches):
     ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
     best0 = d.loc[0].drop("baseline", errors="ignore").idxmin()
     best12 = d.loc[ks[-1]].drop("baseline", errors="ignore").idxmin()
-    title = (f"With no history, {_name(best0)} wins" if best0 == best12 else
-             f"With no history {_name(best0)} wins; with a year, {_name(best12)} catches up")
-    if best0 == best12:
+    title = f"No history: {_name(best0)} wins"
+    last = d.loc[ks[-1]].drop(["baseline", best0], errors="ignore")
+    runner = last.idxmin()
+    if best0 != best12:
+        title += f". After a year: {_name(best12)} wins"
+    elif last[runner] - d.at[ks[-1], best0] < 0.03:
+        title += f". After a year: {_name(runner)} nearly ties"
+    else:
         title += " and it stays ahead as history grows"
-    ax.set_title(title, loc="left", pad=20, fontsize=24)
+    ax.set_title(title, loc="left", pad=20, fontsize=23)
     ax.set_ylim(0, min(d.max().max() * 1.15, 1.6))
     handles, labels = ax.get_legend_handles_labels()
     if (fb.drop(columns="baseline", errors="ignore") > 0.5).any().any():
@@ -165,7 +170,9 @@ def chart_runtime(s, approaches):
     d = s[s.view == "runtime"].set_index("approach").runtime_s.reindex(approaches)
     fig, ax = plt.subplots(figsize=(16, 9))
     for i, a in enumerate(approaches):
-        _bar(ax, [i], [d[a]], a, 0.7, fmt="{:.0f} s" if True else None)
+        bars = _bar(ax, [i], [d[a]], a, 0.7, label=False)
+        ax.text(i, d[a], "<1 s" if d[a] < 1 else f"{d[a]:.0f} s", ha="center", va="bottom",
+                fontsize=20, color=TEXT, fontweight="bold")
     ax.set_xticks(range(len(approaches)), [_name(a) for a in approaches])
     ax.set_ylabel("Total run time, all 5 folds (seconds)")
     slow = d.drop("baseline", errors="ignore").idxmax()

@@ -21,9 +21,18 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--max-items", type=int, default=None)
     p.add_argument("--bonus", action="store_true")
+    p.add_argument("--charts-only", action="store_true", help="redraw charts from saved results (no model runs)")
     args = p.parse_args()
 
     t0 = time.time()
+    if args.charts_only:
+        import pandas as pd
+        res = pd.read_parquet(HERE / "results" / "forecasts.parquet")
+        old = pd.read_csv(HERE / "results" / "summary.csv")
+        runtime = old[old.view == "runtime"].set_index("approach").runtime_s.to_dict()
+        charts.make_all(res, runtime)
+        print("Charts redrawn in src/figures/")
+        return
     print("1/3  Building monthly data for Walmart store CA_1 ...")
     monthly = data_prep.build()
     print(f"     {monthly.item_id.nunique()} items, {monthly.month.min():%b %Y} - {monthly.month.max():%b %Y}")

@@ -1,0 +1,10 @@
+pandas>=2.0
+numpy>=1.24
+pyarrow>=14
+matplotlib>=3.7
+lightgbm>=4.0
+statsforecast>=1.7
+prophet>=1.1.5
+# optional bonus model (python src/run_all.py --bonus):
+# chronos-forecasting>=1.4
+# torch
