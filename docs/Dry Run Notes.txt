@@ -1,0 +1,56 @@
+Dry Run Notes: 
+
+
+1) main one have a clear narrative thread and a consistent intuitive layout / framework for structuring the content (reorder some slides) can almost use the classical methods slide as a sort of signposting (like classical to prophet to global to foundation) 
+
+2) lose the virgin active example since it doesn’t tie back cleanly to our main focus of cold starts and try to thing of a hook that does tie in with the narrative thread  
+
+3) rephrase the gradient boosting algorithm best performance as a positive not negative thing - being able to quickly throw together a model that outperforms others that would probably beat it with more tuning is a plus not something I should kinda speak down on - about not having enough time to engage with the practical example 
+
+4) put on the slides and mention the main benefit of prophet because right now it just reads like a regular additive model - speed, Stan backend, messy data 
+
+5) go a bit more in depth with actually explaining the theory behind a global model since the pooling makes sense but we’re not conveying the actual process, what data the global model leverages, and the underlying mechanism that powers its strengths in depth. I asked if there was any topic to do a bit more of a deep dive on which it would be and he said the global models as well as the different use cases and strengths of true cold start vs zero shot vs few shot.
+
+6) the content overall is good the tone is good main issue is it reads as jumping around a bit since there’s no super clear underlying thread. 
+
+7) cold starts and limited history are not two separate problems - so condense into one ( cold help buy back some time from things we add) 
+
+9) a bit more on cold start vs zero shot vs few shot - a more in depth understanding must be communicated 
+
+10) the ZIG-MC point is quite cool maybe explain the underlying Bayesian mechanism a bit better
+
+Script to-do (Final Script.docx)
+
+Thread and structure
+
+☐ Replace the Virgin Active hook (slide 1) and the gym line in the conclusion with the blue smoothie / Kauai thread
+☐ Add a one-line callback to the thread in each section (classical, problems, cold start, global, foundation, conclusion)
+☐ Renumber slides to match the new deck order (there are two "Slide 7"s, and "Slide 8" points back to 6)
+☐ Add a signposting line at each section change ("So that's classical; Prophet is the next step up…")
+
+Section by section
+
+☐ Classical: explain what "can't borrow" means. Each model only sees its own series, so it misses shared seasonality, promotions and launch patterns, and a new product has nothing to learn from.
+☐ Prophet: change "fit models in seconds" to "fit each series in seconds".
+☐ Intro to problems: tie "new products with no history, long runs of zeros…" back to the thread.
+☐ Problems slide: say "four problems" and update the list now that limited history is merged into cold start.
+☐ ZIG-MC: explain how it works:
+stage 1: logistic regression, "will it sell?"
+stage 2: Gamma regression, "how many?"
+frequency × severity
+Monte Carlo gives a range of outcomes for stock decisions
+it's prior-like, not formally Bayesian: it starts from the category's typical launch, then shifts towards the item's own sales
+☐ ZIG-MC placement: either answer it in one or two lines inside the intermittent problem, or move it to after global models.
+☐ Last problem: merge limited history and cold start into one problem, and cut the separate cold start introduction.
+☐ Cold start: add the block-to-block explanation:
+true cold start → similar items or a global model with attributes
+few-shot → a global model with early sales, or a foundation model
+warm start → the product's own local model
+☐ Cold start vs zero-shot vs few-shot: add a paragraph on the two axes. One is how much data the product has, the other is whether the model was trained on your data. Say when to use each.
+☐ Global models, technical side (currently empty): cover:
+rows of lags + attributes + months since launch + calendar → next value
+scaling
+"months of history" as a feature, which is the cold-start mechanism
+evidence: Montero-Manso & Hyndman, and M5
+☐ Results: frame gradient boosting as a strength: quick to build, beats everything else, and only gets better with tuning. Don't apologise for not having more time.
+☐ Conclusion: replace the gym line with the thread payoff.
